@@ -4,10 +4,14 @@ import { useEffect, useState } from 'react';
 import { blogService } from '@/services/api';
 import { BlogPost } from '@/types/api';
 import { Search, Calendar, User } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function BlogPage() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const router = useRouter();
 
   useEffect(() => {
     blogService.getPosts().then((data) => {
@@ -24,6 +28,16 @@ export default function BlogPage() {
     }).format(new Date(dateString));
   };
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredPosts = posts.filter((post) => {
+    if (!normalizedQuery) return true;
+
+    const titleMatch = post.title.toLowerCase().includes(normalizedQuery);
+    const tagsMatch = post.tags.some((tag) => tag.toLowerCase().includes(normalizedQuery));
+
+    return titleMatch || tagsMatch;
+  });
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -38,8 +52,10 @@ export default function BlogPage() {
           </div>
           <input
             type="text"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
             className="block w-full pl-10 pr-3 py-2 border border-stone-200 rounded-xl leading-5 bg-white placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition-shadow"
-            placeholder="Поиск статей..."
+            placeholder="Поиск по названию или тегам..."
           />
         </div>
       </div>
@@ -54,13 +70,15 @@ export default function BlogPage() {
             </div>
           ))}
         </div>
-      ) : (
+      ) : filteredPosts.length > 0 ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {posts.map((post) => (
-            <article key={post.id} className="bg-white rounded-2xl border border-stone-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+          {filteredPosts.map((post) => (
+            <article key={post.id} onClick={() => {
+              router.push(`/blog/${post.id}`);
+            }} className="cursor-pointer border-transparent hover:border-gray-300 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
               <div className="aspect-video bg-stone-100 relative">
                 <img 
-                  src={`https://picsum.photos/seed/blog${post.id}/600/400`} 
+                  src={post.imageUrl} 
                   alt={post.title}
                   className="object-cover w-full h-full"
                 />
@@ -94,6 +112,10 @@ export default function BlogPage() {
               </div>
             </article>
           ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-stone-600">
+          По запросу ничего не найдено.
         </div>
       )}
     </div>

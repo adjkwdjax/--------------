@@ -5,7 +5,6 @@ import { blogService } from '@/services/api';
 import { BlogPost } from '@/types/api';
 import { Calendar, User, ArrowLeft, Share2, Bookmark } from 'lucide-react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 
 export default function BlogPostPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
@@ -13,15 +12,18 @@ export default function BlogPostPage({ params }: { params: Promise<{ id: string 
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    blogService.getPosts().then((data) => {
-      const found = data.find(p => p.id === resolvedParams.id);
-      if (found) {
-        setPost(found);
-      } else {
-        // Handle not found
-      }
-      setLoading(false);
-    });
+    setLoading(true);
+    blogService
+      .getPost(resolvedParams.id)
+      .then((data) => {
+        setPost(data);
+      })
+      .catch(() => {
+        setPost(null);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [resolvedParams.id]);
 
   const formatDate = (dateString: string) => {
@@ -114,7 +116,7 @@ export default function BlogPostPage({ params }: { params: Promise<{ id: string 
 
       <div className="aspect-[21/9] bg-stone-100 rounded-3xl overflow-hidden relative">
         <img 
-          src={`https://picsum.photos/seed/blog${post.id}/1200/600`} 
+          src={post.imageUrl} 
           alt={post.title}
           className="object-cover w-full h-full"
         />
@@ -126,27 +128,6 @@ export default function BlogPostPage({ params }: { params: Promise<{ id: string 
         </p>
         <p>
           {post.content}
-        </p>
-        <p>
-          Городское садоводство становится все более популярным хобби среди жителей мегаполисов. 
-          Это не только способ получить свежие овощи и зелень, но и отличная возможность 
-          отвлечься от городской суеты, снять стресс и приобщиться к природе.
-        </p>
-        <h3>С чего начать?</h3>
-        <p>
-          Первым делом необходимо оценить условия вашего балкона или подоконника. 
-          Обратите внимание на освещенность, температуру и влажность. 
-          Большинство растений предпочитают южные или юго-восточные окна, 
-          где они могут получать достаточно солнечного света.
-        </p>
-        <ul>
-          <li>Выберите подходящие емкости для посадки.</li>
-          <li>Подготовьте качественный грунт.</li>
-          <li>Определитесь с культурами, которые хотите выращивать.</li>
-        </ul>
-        <p>
-          Не бойтесь экспериментировать и пробовать новые сорта. 
-          Городское садоводство — это увлекательный процесс, который обязательно принесет вам радость и вкусный урожай!
         </p>
       </div>
     </article>

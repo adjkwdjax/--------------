@@ -10,6 +10,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 export default function ForumPage() {
   const [topics, setTopics] = useState<ForumTopic[]>([]);
   const [loading, setLoading] = useState(true);
+  const [creatingTopic, setCreatingTopic] = useState(false);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -30,7 +31,7 @@ export default function ForumPage() {
     }).format(new Date(dateString));
   };
 
-  const handleCreateTopic = (event: FormEvent<HTMLFormElement>) => {
+  const handleCreateTopic = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const title = newTitle.trim();
@@ -40,20 +41,19 @@ export default function ForumPage() {
       return;
     }
 
-    const topic: ForumTopic = {
-      id: crypto.randomUUID(),
-      title,
-      description,
-      authorId: '1',
-      authorName: 'Вы',
-      createdAt: new Date().toISOString(),
-      repliesCount: 0,
-    };
-
-    setTopics((prev) => [topic, ...prev]);
-    setNewTitle('');
-    setNewDescription('');
-    setIsCreateOpen(false);
+    setCreatingTopic(true);
+    try {
+      const topic = await forumService.createTopic({ title, description });
+      setTopics((prev) => [topic, ...prev]);
+      setNewTitle('');
+      setNewDescription('');
+      setIsCreateOpen(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Не удалось создать тему.';
+      alert(message);
+    } finally {
+      setCreatingTopic(false);
+    }
   };
 
   return (
@@ -139,10 +139,10 @@ export default function ForumPage() {
 
                     <button
                       type="submit"
-                      disabled={!newTitle.trim() || !newDescription.trim()}
+                      disabled={creatingTopic || !newTitle.trim() || !newDescription.trim()}
                       className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 disabled:cursor-not-allowed rounded-xl transition-colors"
                     >
-                      Создать тему
+                      {creatingTopic ? 'Создание...' : 'Создать тему'}
                     </button>
                   </div>
                 </form>

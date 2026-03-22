@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, use, useMemo } from 'react';
+import { FormEvent, useEffect, useState, use } from 'react';
 import { forumService } from '@/services/api';
 import { ForumTopic, ForumReply } from '@/types/api';
 import { User, Clock, ArrowLeft, MessageSquare, ThumbsUp, Reply } from 'lucide-react';
@@ -9,16 +9,28 @@ import Link from 'next/link';
 export default function ForumTopicPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const [topic, setTopic] = useState<ForumTopic | null>(null);
+  const [replies, setReplies] = useState<ForumReply[]>([]);
   const [loading, setLoading] = useState(true);
+  const [newReply, setNewReply] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
 
   useEffect(() => {
-    forumService.getTopics().then((data) => {
-      const found = data.find(t => t.id === resolvedParams.id);
-      if (found) {
-        setTopic(found);
-      }
-      setLoading(false);
-    });
+    setLoading(true);
+    Promise.all([
+      forumService.getTopic(resolvedParams.id),
+      forumService.getPosts(resolvedParams.id),
+    ])
+      .then(([topicData, postsData]) => {
+        setTopic(topicData);
+        setReplies(postsData);
+      })
+      .catch(() => {
+        setTopic(null);
+        setReplies([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [resolvedParams.id]);
 
   const formatDate = (dateString: string) => {
@@ -31,11 +43,26 @@ export default function ForumTopicPage({ params }: { params: Promise<{ id: strin
     }).format(new Date(dateString));
   };
 
-  // Mock replies
-  const replies = useMemo(() => [
-    { id: '1', topicId: resolvedParams.id, content: 'Я использую настой чеснока и мыла. Отлично помогает!', authorId: '5', authorName: 'Анна', createdAt: '2026-03-12T18:00:00.000Z' },
-    { id: '2', topicId: resolvedParams.id, content: 'Согласен с Анной. Еще можно попробовать золу.', authorId: '6', authorName: 'Петр', createdAt: '2026-03-12T18:30:00.000Z' },
-  ], [resolvedParams.id]);
+  const handleReplySubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const content = newReply.trim();
+    if (!content) {
+      return;
+    }
+
+    setSendingReply(true);
+    try {
+      const createdReply = await forumService.createPost(resolvedParams.id, { content });
+      setReplies((prev) => [...prev, createdReply]);
+      setTopic((prev) => (prev ? { ...prev, repliesCount: prev.repliesCount + 1 } : prev));
+      setNewReply('');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Не удалось отправить ответ.';
+      alert(message);
+    } finally {
+      setSendingReply(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -164,18 +191,24 @@ export default function ForumTopicPage({ params }: { params: Promise<{ id: strin
         {/* Reply Form */}
         <div className="p-6 md:p-8 bg-stone-50 border-t border-stone-200">
           <h3 className="font-bold text-stone-900 mb-4">Ваш ответ</h3>
-          <div className="space-y-4">
+          <form className="space-y-4" onSubmit={handleReplySubmit}>
             <textarea
+              value={newReply}
+              onChange={(event) => setNewReply(event.target.value)}
               className="w-full p-4 border border-stone-200 rounded-2xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-shadow resize-none"
               rows={4}
               placeholder="Напишите свой ответ здесь..."
             />
             <div className="flex justify-end">
-              <button className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl transition-colors">
-                Отправить ответ
+              <button
+                type="submit"
+                disabled={sendingReply || !newReply.trim()}
+                className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 disabled:cursor-not-allowed text-white font-medium rounded-xl transition-colors"
+              >
+                {sendingReply ? 'Отправка...' : 'Отправить ответ'}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       </div>
     </div>

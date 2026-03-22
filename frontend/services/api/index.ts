@@ -1,6 +1,6 @@
-import { AuthResponse, BlogPost, Club, ForumTopic, GardenEntry, MapLocation, MarketplaceAd, Message, User } from '@/types/api';
+import { AuthResponse, BlogPost, Club, ForumReply, ForumTopic, GardenEntry, MapLocation, MarketplaceAd, Message, User } from '@/types/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
 
 // Helper for fetch requests
 async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -10,7 +10,7 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
   };
 
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('auth-token');
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
@@ -30,50 +30,65 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
 
 export const authService = {
   login: async (credentials: any): Promise<AuthResponse> => {
-    // Mock implementation for now
-    return new Promise((resolve) => setTimeout(() => resolve({
-      token: 'mock-token',
-      user: { id: '1', username: 'Иван Садовод', email: 'ivan@example.com', rating: 4.8, createdAt: new Date().toISOString() }
-    }), 500));
+    return fetchApi<AuthResponse>('/auth/login/', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    });
   },
   register: async (data: any): Promise<AuthResponse> => {
-    return new Promise((resolve) => setTimeout(() => resolve({
-      token: 'mock-token',
-      user: { id: '1', username: data.username, email: data.email, rating: 0, createdAt: new Date().toISOString() }
-    }), 500));
+    return fetchApi<AuthResponse>('/auth/register/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+};
+
+export interface ProfileUpdatePayload {
+  username?: string;
+  email?: string;
+  rate?: number;
+}
+
+export const profileService = {
+  updateMe: async (payload: ProfileUpdatePayload): Promise<User> => {
+    return fetchApi<User>('/profiles/me/', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
   }
 };
 
 export const blogService = {
   getPosts: async (): Promise<BlogPost[]> => {
-    return new Promise((resolve) => setTimeout(() => resolve([
-      { id: '1', title: 'Как вырастить томаты на балконе', excerpt: 'Секреты выращивания сочных томатов в городских условиях.', content: 'Полный текст статьи...', authorId: '1', authorName: 'Мария', createdAt: new Date().toISOString(), tags: ['Томаты', 'Балкон'] },
-      { id: '2', title: 'Лучшие сорта микрозелени', excerpt: 'Обзор самых быстрорастущих и полезных видов микрозелени.', content: 'Полный текст статьи...', authorId: '2', authorName: 'Алексей', createdAt: new Date().toISOString(), tags: ['Микрозелень', 'Здоровье'] }
-    ]), 500));
-  }
+    return fetchApi<BlogPost[]>('/articles/');
+  },
+  getPost: async (slug: string): Promise<BlogPost> => {
+    return fetchApi<BlogPost>(`/articles/${slug}/`);
+  },
 };
 
 export const forumService = {
   getTopics: async (): Promise<ForumTopic[]> => {
-    return new Promise((resolve) => setTimeout(() => resolve([
-      { id: '1', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '2', title: 'Выбор фитолампы', description: 'Какую лампу выбрать для рассады перцев?', authorId: '4', authorName: 'Сергей', createdAt: new Date().toISOString(), repliesCount: 8 },
-      { id: '3', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '4', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '5', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '6', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '7', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '8', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '9', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '10', title: 'Выбор фитолампы', description: 'Какую лампу выбрать для рассады перцев?', authorId: '4', authorName: 'Сергей', createdAt: new Date().toISOString(), repliesCount: 8 },
-      { id: '11', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '12', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '13', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '14', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '15', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 },
-      { id: '16', title: 'Борьба с тлей на розах', description: 'Поделитесь экологичными методами.', authorId: '3', authorName: 'Елена', createdAt: new Date().toISOString(), repliesCount: 15 }
-    ]), 500));
-  }
+    return fetchApi<ForumTopic[]>('/topics/');
+  },
+  getTopic: async (topicId: string): Promise<ForumTopic> => {
+    return fetchApi<ForumTopic>(`/topics/${topicId}/`);
+  },
+  createTopic: async (payload: { title: string; description: string }): Promise<ForumTopic> => {
+    return fetchApi<ForumTopic>('/topics/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  getPosts: async (topicId: string): Promise<ForumReply[]> => {
+    return fetchApi<ForumReply[]>(`/topics/${topicId}/posts/`);
+  },
+  createPost: async (topicId: string, payload: { content: string }): Promise<ForumReply> => {
+    return fetchApi<ForumReply>(`/topics/${topicId}/posts/`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 export const marketplaceService = {

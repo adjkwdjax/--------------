@@ -1,6 +1,6 @@
 'use client';
 
-import { useState} from 'react'; 
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth'; // импорт авторизации из файлов
 import { authService } from '@/services/api'; // импорт авторизации из файлов но с api
@@ -12,7 +12,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter(); // Роутинг = роутер = маршрутизатор = распределитель маршрутов
-  const { login } = useAuthStore();
+  const { login, token } = useAuthStore();
+
+  useEffect(() => {
+    if (token) {
+      router.push('/dashboard');
+    }
+  }, [token, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,10 +34,14 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+  
+  if (token) {
+    return null; // не рендерим форму, пока выполняется редирект
+  }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-3xl shadow-sm border border-stone-100">
+    <div className="min-h-[100vh] overflow-y-hidden flex items-center justify-center px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8 overflow-y-hidden bg-white p-8 rounded-3xl shadow-sm border border-stone-100">
         <div className="text-center">
           <div className="mx-auto h-12 w-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
             <Leaf className="h-6 w-6" />
